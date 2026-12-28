@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>音视频上传播放器</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 20px;
+      color: #fff;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(59, 130, 246, 0.35), transparent 35%),
+        radial-gradient(circle at 85% 100%, rgba(168, 85, 247, 0.28), transparent 35%),
+        #020617;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 26px;
+      margin: 10px 0 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    .upload-box {
+      border: 2px dashed rgba(148, 163, 184, 0.45);
+      border-radius: 20px;
+      padding: 34px 20px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.65);
+      transition: 0.2s;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+
+    .upload-box:hover,
+    .upload-box.dragover {
+      border-color: #60a5fa;
+      background: rgba(37, 99, 235, 0.14);
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .upload-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .upload-tip {
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .player-card {
+      display: none;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      margin-bottom: 20px;
+    }
+
+    .media-wrap {
+      width: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+    }
+
+    video,
+    audio {
+      width: 100%;
+      max-height: 70vh;
+      display: block;
+    }
+
+    audio {
+      padding: 30px 20px;
+    }
+
+    .now-playing {
+      padding: 16px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .file-name {
+      font-size: 16px;
+      font-weight: 700;
+      word-break: break-all;
+      margin-bottom: 6px;
+    }
+
+    .file-meta {
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      color: #fff;
+      background: #2563eb;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #3b82f6;
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    button.secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .playlist-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 22px 0 12px;
+    }
+
+    .playlist {
+      display: grid;
+      gap: 10px;
+    }
+
+    .playlist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .playlist-item:hover {
+      background: rgba(37, 99, 235, 0.2);
+    }
+
+    .playlist-item.active {
+      border-color: #60a5fa;
+      background: rgba(37, 99, 235, 0.28);
+    }
+
+    .item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .item-meta {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .item-type {
+      flex-shrink: 0;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.16);
+      color: #93c5fd;
+    }
+
+    .empty {
+      color: #64748b;
+      text-align: center;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+    }
+
+    .note {
+      margin-top: 18px;
+      color: #94a3b8;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 14px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .upload-box {
+        padding: 28px 16px;
+      }
+
+      video {
+        max-height: 55vh;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <h1>音视频上传播放器</h1>
+    <p class="subtitle">选择或拖入 MP4、MP3 文件，自动播放并保留原画质、原音质</p>
+
+    <label class="upload-box" id="uploadBox">
+      <div class="upload-icon">📁</div>
+      <div class="upload-title">点击选择文件，或拖到这里</div>
+      <div class="upload-tip">
+        支持 MP4、MP3、WebM、MOV、WAV、OGG 等浏览器可播放格式<br />
+        可一次选择多个文件
+      </div>
+      <input
+        type="file"
+        id="fileInput"
+        accept="video/*,audio/*,.mp4,.mp3,.webm,.mov,.m4a,.wav,.ogg"
+        multiple
+      />
+    </label>
+
+    <section class="player-card" id="playerCard">
+      <div class="media-wrap" id="mediaWrap"></div>
+
+      <div class="now-playing">
+        <div class="file-name" id="fileName">未选择文件</div>
+        <div class="file-meta" id="fileMeta"></div>
+      </div>
+
+      <div class="toolbar">
+        <button id="prevBtn" class="secondary">⏮ 上一个</button>
+        <button id="nextBtn" class="secondary">⏭ 下一个</button>
+        <button id="fullscreenBtn">⛶ 全屏</button>
+        <button id="removeBtn" class="secondary">移除当前</button>
+      </div>
+    </section>
+
+    <h2 class="playlist-title">播放列表</h2>
+    <div class="playlist" id="playlist">
+      <div class="empty">还没有上传文件</div>
+    </div>
+
+    <p class="note">
+      说明：文件只在当前浏览器中读取，不会自动上传到服务器。网页会按原文件的分辨率、码率和音频质量播放；如果原文件本身模糊或音质较差，无法通过播放器自动修复。
+    </p>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const uploadBox = document.getElementById("uploadBox");
+    const playerCard = document.getElementById("playerCard");
+    const mediaWrap = document.getElementById("mediaWrap");
+    const fileName = document.getElementById("fileName");
+    const fileMeta = document.getElementById("fileMeta");
+    const playlistEl = document.getElementById("playlist");
+
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const removeBtn = document.getElementById("removeBtn");
+
+    let files = [];
+    let currentIndex = -1;
+    let currentObjectUrl = null;
+    let currentMedia = null;
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      if (bytes < 1024 * 1024 * 1024) {
+        return (bytes / 1024 / 1024).toFixed(1) + " MB";
+      }
+      return (bytes / 1024 / 1024 / 1024).toFixed(2) + " GB";
+    }
+
+    function getFileType(file) {
+      if (file.type.startsWith("video/")) return "视频";
+      if (file.type.startsWith("audio/")) return "音频";
+
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".mp4") || name.endsWith(".mov") || name.endsWith(".webm")) {
+        return "视频";
+      }
+      if (name.endsWith(".mp3") || name.endsWith(".wav") || name.endsWith(".ogg") || name.endsWith(".m4a")) {
+        return "音频";
+      }
+      return "文件";
+    }
+
+    function revokeCurrentUrl() {
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+    }
+
+    function renderPlaylist() {
+      if (!files.length) {
+        playlistEl.innerHTML = '<div class="empty">还没有上传文件</div>';
+        return;
+      }
+
+      playlistEl.innerHTML = "";
+
+      files.forEach((file, index) => {
+        const item = document.createElement("div");
+        item.className = "playlist-item" + (index === currentIndex ? " active" : "");
+
+        item.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">${file.name}</div>
+            <div class="item-meta">${formatSize(file.size)}</div>
+          </div>
+          <div class="item-type">${getFileType(file)}</div>
+        `;
+
+        item.addEventListener("click", () => {
+          playFile(index);
+        });
+
+        playlistEl.appendChild(item);
+      });
+    }
+
+    function playFile(index) {
+      if (index < 0 || index >= files.length) return;
+
+      currentIndex = index;
+      const file = files[index];
+
+      revokeCurrentUrl();
+      currentObjectUrl = URL.createObjectURL(file);
+
+      mediaWrap.innerHTML = "";
+
+      const isVideo = getFileType(file) === "视频";
+      const media = document.createElement(isVideo ? "video" : "audio");
+
+      media.src = currentObjectUrl;
+      media.controls = true;
+      media.autoplay = true;
+      media.preload = "auto";
+
+      if (isVideo) {
+        media.playsInline = true;
+        media.setAttribute("playsinline", "");
+        media.setAttribute("webkit-playsinline", "");
+        media.setAttribute("x5-playsinline", "");
+      }
+
+      mediaWrap.appendChild(media);
+      currentMedia = media;
+
+      fileName.textContent = file.name;
+      fileMeta.textContent =
+        `${getFileType(file)} · ${formatSize(file.size)} · 正在读取原始文件`;
+
+      playerCard.style.display = "block";
+      renderPlaylist();
+
+      media.play().catch(() => {
+        fileMeta.textContent =
+          `${getFileType(file)} · ${formatSize(file.size)} · 浏览器拦截了自动播放，请点击播放器的播放按钮`;
+      });
+
+      media.addEventListener("loadedmetadata", () => {
+        const duration = formatTime(media.duration);
+
+        if (isVideo) {
+          fileMeta.textContent =
+            `${getFileType(file)} · ${formatSize(file.size)} · ` +
+            `${media.videoWidth} × ${media.videoHeight} · ${duration}`;
+        } else {
+          fileMeta.textContent =
+            `${getFileType(file)} · ${formatSize(file.size)} · ${duration}`;
+        }
+      });
+
+      media.addEventListener("ended", () => {
+        if (currentIndex < files.length - 1) {
+          playFile(currentIndex + 1);
+        }
+      });
+    }
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return "未知时长";
+
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs = Math.floor(seconds % 60);
+
+      const mm = String(minutes).padStart(2, "0");
+      const ss = String(secs).padStart(2, "0");
+
+      return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    function addFiles(fileList) {
+      const selected = Array.from(fileList).filter((file) => {
+        return (
+          file.type.startsWith("video/") ||
+          file.type.startsWith("audio/") ||
+          /\.(mp4|mp3|webm|mov|m4a|wav|ogg)$/i.test(file.name)
+        );
+      });
+
+      if (!selected.length) {
+        alert("请选择 MP4、MP3 或其他浏览器支持的音视频文件。");
+        return;
+      }
+
+      files.push(...selected);
+      renderPlaylist();
+
+      if (currentIndex === -1) {
+        playFile(0);
+      }
+    }
+
+    fileInput.addEventListener("change", (event) => {
+      addFiles(event.target.files);
+      fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      uploadBox.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        uploadBox.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      uploadBox.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        uploadBox.classList.remove("dragover");
+      });
+    });
+
+    uploadBox.addEventListener("drop", (event) => {
+      addFiles(event.dataTransfer.files);
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (!files.length) return;
+      const nextIndex =
+        (currentIndex - 1 + files.length) % files.length;
+      playFile(nextIndex);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (!files.length) return;
+      const nextIndex = (currentIndex + 1) % files.length;
+      playFile(nextIndex);
+    });
+
+    fullscreenBtn.addEventListener("click", () => {
+      if (!currentMedia) return;
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else if (currentMedia.requestFullscreen) {
+        currentMedia.requestFullscreen();
+      } else if (currentMedia.webkitEnterFullscreen) {
+        currentMedia.webkitEnterFullscreen();
+      }
+    });
+
+    removeBtn.addEventListener("click", () => {
+      if (currentIndex === -1) return;
+
+      files.splice(currentIndex, 1);
+      revokeCurrentUrl();
+
+      if (!files.length) {
+        currentIndex = -1;
+        currentMedia = null;
+        mediaWrap.innerHTML = "";
+        playerCard.style.display = "none";
+        fileName.textContent = "未选择文件";
+        fileMeta.textContent = "";
+        renderPlaylist();
+        return;
+      }
+
+      const nextIndex = Math.min(currentIndex, files.length - 1);
+      playFile(nextIndex);
+    });
+  </script>
+</body>
+</html>
